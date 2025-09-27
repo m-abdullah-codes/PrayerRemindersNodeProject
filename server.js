@@ -19,37 +19,41 @@ app.use(cors());
 app.use(express.static('public')); // Serve static HTML files
 
 // WhatsApp Client Setup
-const client = new Client({
-    authStrategy: new LocalAuth({
-        name: "whatsapp-scheduler"
-    }),
-    puppeteer: {
-        headless: true,
-        args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-accelerated-2d-canvas',
-            '--no-first-run',
-            '--no-zygote',
-            '--disable-gpu',
-            '--disable-background-timer-throttling',
-            '--disable-backgrounding-occluded-windows',
-            '--disable-renderer-backgrounding',
-            '--disable-features=TranslateUI',
-            '--disable-ipc-flooding-protection',
-            '--disable-web-security',
-            '--disable-features=VizDisplayCompositor'
-        ],
-        defaultViewport: null,
-        ignoreDefaultArgs: ['--disable-extensions'],
-        timeout: 60000
-    },
-    webVersionCache: {
-        type: 'remote',
-        remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
-    }
-});
+let client = createWhatsAppClient();
+
+function createWhatsAppClient() {
+    return new Client({
+        authStrategy: new LocalAuth({
+            name: "whatsapp-scheduler"
+        }),
+        puppeteer: {
+            headless: true,
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--disable-gpu',
+                '--disable-background-timer-throttling',
+                '--disable-backgrounding-occluded-windows',
+                '--disable-renderer-backgrounding',
+                '--disable-features=TranslateUI',
+                '--disable-ipc-flooding-protection',
+                '--disable-web-security',
+                '--disable-features=VizDisplayCompositor'
+            ],
+            defaultViewport: null,
+            ignoreDefaultArgs: ['--disable-extensions'],
+            timeout: 60000
+        },
+        webVersionCache: {
+            type: 'remote',
+            remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
+        }
+    });
+}
 
 // Store scheduled messages and reminders (in production, use a database like MongoDB or PostgreSQL)
 let scheduledMessages = [];
@@ -121,72 +125,79 @@ function saveSentLog(logEntry) {
 // Load reminders on startup
 loadReminders();
 
-// WhatsApp client events
-client.on('qr', async (qr) => {
-    console.log('🔄 WhatsApp QR Code generated. Scan with your phone:');
-    qrcode.generate(qr, { small: true });
-    console.log('📱 Open WhatsApp on your phone > Settings > Linked Devices > Link a Device');
-    
-    // Generate QR code data URL for dashboard
-    try {
-        currentQRCode = await QRCode.toDataURL(qr);
-        console.log('📱 QR Code available for dashboard login');
-    } catch (error) {
-        console.error('❌ Error generating QR code for dashboard:', error);
+// Set up WhatsApp client event handlers
+function setupClientEventHandlers() {
+    client.on('qr', async (qr) => {
+        console.log('🔄 WhatsApp QR Code generated. Scan with your phone:');
+        qrcode.generate(qr, { small: true });
+        console.log('📱 Open WhatsApp on your phone > Settings > Linked Devices > Link a Device');
+        
+        // Generate QR code data URL for dashboard
+        try {
+            currentQRCode = await QRCode.toDataURL(qr);
+            console.log('📱 QR Code available for dashboard login');
+        } catch (error) {
+            console.error('❌ Error generating QR code for dashboard:', error);
+            currentQRCode = null;
+        }
+    });
+
+    client.on('ready', async () => {
+        console.log('✅ WhatsApp Client is ready!');
+        whatsappReady = true;
+        currentQRCode = null; // Clear QR code when connected
+        isInitializing = false;
+        
+        // Fetch available groups
+        try {
+            const chats = await client.getChats();
+            whatsappGroups = chats.filter(chat => chat.isGroup).map(group => ({
+                id: group.id._serialized,
+                name: group.name,
+                participantCount: group.participants ? group.participants.length : 0
+            }));
+            console.log(`📱 Found ${whatsappGroups.length} WhatsApp groups`);
+            whatsappGroups.forEach(group => {
+                console.log(`  - ${group.name} (${group.participantCount} participants)`);
+            });
+        } catch (error) {
+            console.error('❌ Error fetching groups:', error.message);
+        }
+    });
+
+    client.on('authenticated', () => {
+        console.log('🔐 WhatsApp Client authenticated');
+    });
+
+    client.on('auth_failure', (msg) => {
+        console.error('❌ WhatsApp authentication failed:', msg);
+        isInitializing = false;
         currentQRCode = null;
-    }
-});
+    });
 
-client.on('ready', async () => {
-    console.log('✅ WhatsApp Client is ready!');
-    whatsappReady = true;
-    currentQRCode = null; // Clear QR code when connected
-    isInitializing = false;
-    
-    // Fetch available groups
-    try {
-        const chats = await client.getChats();
-        whatsappGroups = chats.filter(chat => chat.isGroup).map(group => ({
-            id: group.id._serialized,
-            name: group.name,
-            participantCount: group.participants ? group.participants.length : 0
-        }));
-        console.log(`📱 Found ${whatsappGroups.length} WhatsApp groups`);
-        whatsappGroups.forEach(group => {
-            console.log(`  - ${group.name} (${group.participantCount} participants)`);
-        });
-    } catch (error) {
-        console.error('❌ Error fetching groups:', error.message);
-    }
-});
+    client.on('disconnected', (reason) => {
+        console.log('❌ WhatsApp Client disconnected:', reason);
+        whatsappReady = false;
+        whatsappGroups = [];
+        currentQRCode = null;
+        
+        // Don't auto-reconnect, let admin control this from dashboard
+        console.log('🔄 Use dashboard to reconnect WhatsApp client');
+    });
 
-client.on('authenticated', () => {
-    console.log('🔐 WhatsApp Client authenticated');
-});
+    // Add error handling for client initialization
+    client.on('change_state', state => {
+        console.log('📱 WhatsApp Client state changed:', state);
+    });
 
-client.on('auth_failure', (msg) => {
-    console.error('❌ WhatsApp authentication failed:', msg);
-});
+    // Handle loading screen
+    client.on('loading_screen', (percent, message) => {
+        console.log('📱 Loading screen:', percent, message);
+    });
+}
 
-client.on('disconnected', (reason) => {
-    console.log('❌ WhatsApp Client disconnected:', reason);
-    whatsappReady = false;
-    whatsappGroups = [];
-    currentQRCode = null;
-    
-    // Don't auto-reconnect, let admin control this from dashboard
-    console.log('🔄 Use dashboard to reconnect WhatsApp client');
-});
-
-// Add error handling for client initialization
-client.on('change_state', state => {
-    console.log('📱 WhatsApp Client state changed:', state);
-});
-
-// Handle loading screen
-client.on('loading_screen', (percent, message) => {
-    console.log('📱 Loading screen:', percent, message);
-});
+// Set up initial event handlers
+setupClientEventHandlers();
 
 // Don't auto-initialize WhatsApp client - let admin control this from dashboard
 console.log('🚀 WhatsApp client ready for initialization from dashboard...');
@@ -615,6 +626,12 @@ app.post('/api/whatsapp/login', async (req, res) => {
         isInitializing = true;
         currentQRCode = null;
         
+        // If client was destroyed, create a new one
+        if (!client || client.pupPage === null) {
+            client = createWhatsAppClient();
+            setupClientEventHandlers();
+        }
+        
         // Initialize the client
         client.initialize().catch(error => {
             console.error('❌ Failed to initialize WhatsApp client:', error.message);
@@ -650,6 +667,22 @@ app.post('/api/whatsapp/logout', async (req, res) => {
         // Destroy the client session
         await client.destroy();
         
+        // Clear the stored session data to force fresh QR code on next login
+        try {
+            const authPath = './.wwebjs_auth/whatsapp-scheduler';
+            if (fs.existsSync(authPath)) {
+                fs.rmSync(authPath, { recursive: true, force: true });
+                console.log('🗑️ Cleared WhatsApp session data');
+            }
+        } catch (sessionError) {
+            console.log('⚠️ Could not clear session data:', sessionError.message);
+            // Continue anyway - not critical for logout
+        }
+        
+        // Create a fresh client instance and set up event handlers
+        client = createWhatsAppClient();
+        setupClientEventHandlers();
+        
         // Reset state
         whatsappReady = false;
         whatsappGroups = [];
@@ -660,7 +693,7 @@ app.post('/api/whatsapp/logout', async (req, res) => {
         
         res.json({
             success: true,
-            message: 'WhatsApp logged out successfully. Reminders are preserved.'
+            message: 'WhatsApp logged out successfully. You will need to scan QR code on next login.'
         });
         
     } catch (error) {

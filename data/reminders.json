@@ -1,0 +1,62 @@
+[
+  {
+    "id": "1758987223298",
+    "title": "Fajr",
+    "message": "Time for fajr",
+    "scheduledTime": "2025-09-27T15:35:00.000Z",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "repeatType": "none",
+    "status": "sent",
+    "createdAt": "2025-09-27T15:33:43.298Z",
+    "updatedAt": "2025-09-27T15:33:43.298Z",
+    "attempts": 0,
+    "lastAttempt": "2025-09-27T15:35:00.379Z",
+    "error": null
+  },
+  {
+    "id": "1758987289061",
+    "title": "Fajr",
+    "message": "Fajr time",
+    "scheduledTime": "2025-09-27T15:36:00.000Z",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "repeatType": "daily",
+    "status": "sent",
+    "createdAt": "2025-09-27T15:34:49.061Z",
+    "updatedAt": "2025-09-27T15:34:49.061Z",
+    "attempts": 0,
+    "lastAttempt": "2025-09-27T15:36:00.941Z",
+    "error": null
+  },
+  {
+    "id": "1758987360943_repeat",
+    "title": "Fajr",
+    "message": "This is Fajr Time",
+    "scheduledTime": "2025-09-28T00:10:00.000Z",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "repeatType": "daily",
+    "status": "pending",
+    "createdAt": "2025-09-27T15:36:00.944Z",
+    "updatedAt": "2025-09-27T15:37:07.836Z",
+    "attempts": 0,
+    "lastAttempt": null,
+    "error": null
+  },
+  {
+    "id": "1758987495161",
+    "title": "Zuhr",
+    "message": "Its zuhr time",
+    "scheduledTime": "2025-09-28T08:10:00.000Z",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "repeatType": "daily",
+    "status": "pending",
+    "createdAt": "2025-09-27T15:38:15.161Z",
+    "updatedAt": "2025-09-27T15:38:15.161Z",
+    "attempts": 0,
+    "lastAttempt": null,
+    "error": null
+  }
+]

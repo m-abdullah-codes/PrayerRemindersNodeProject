@@ -1,0 +1,22 @@
+[
+  {
+    "id": "1758987360941",
+    "reminderId": "1758987289061",
+    "title": "Fajr",
+    "message": "Fajr time",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "sentAt": "2025-09-27T15:36:00.941Z",
+    "type": "reminder"
+  },
+  {
+    "id": "1758987300379",
+    "reminderId": "1758987223298",
+    "title": "Fajr",
+    "message": "Time for fajr",
+    "groupId": "120363403332627146@g.us",
+    "groupName": "Test",
+    "sentAt": "2025-09-27T15:35:00.379Z",
+    "type": "reminder"
+  }
+]

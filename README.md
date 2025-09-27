@@ -82,8 +82,10 @@ A powerful web-based dashboard for scheduling and managing WhatsApp reminders. S
 ### Managing WhatsApp Connection
 
 - **Login**: Use the "Connect WhatsApp" button in Settings
-- **Logout**: Use the "Logout" button when connected (preserves all reminders)
+- **Fresh QR Code**: Each login generates a new QR code (no session reuse)
+- **Logout**: Use the "Logout" button when connected (preserves all reminders, clears session)
 - **Status**: Connection status is always visible in the sidebar
+- **Session Independence**: Each login is completely independent and requires QR scanning
 
 ## 📖 Usage Guide
 
